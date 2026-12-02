@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sala de Máquinas</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- LOGIN -->
+  <section id="auth" class="hidden">
+    <form id="authForm" class="auth-box">
+      <h1>Sala de Máquinas</h1>
+      <input id="username" placeholder="Usuario" autocomplete="username" required>
+      <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password" required>
+      <p id="authError" class="error"></p>
+      <button type="submit" id="authSubmit">Entrar</button>
+      <a href="#" id="authToggle">¿No tienes cuenta? Regístrate</a>
+      <small>El primer usuario registrado será el administrador.</small>
+    </form>
+  </section>
+
+  <!-- TABLERO -->
+  <section id="app" class="hidden">
+    <header>
+      <h1>Sala de Máquinas</h1>
+      <div><span id="who"></span> <button id="logout" class="ghost">Salir</button></div>
+    </header>
+    <main id="board"></main>
+  </section>
+
+  <!-- DIÁLOGO CREAR / EDITAR -->
+  <dialog id="dlg">
+    <form id="cardForm" method="dialog">
+      <h2 id="dlgTitle"></h2>
+      <label>Título <input id="fTitle" maxlength="120" required></label>
+      <label>Descripción <textarea id="fDesc" rows="3" maxlength="2000"></textarea></label>
+      <label>Objetivos (uno por línea) <textarea id="fObjs" rows="4"></textarea></label>
+      <fieldset id="fPartsBox"><legend>Participantes</legend><div id="fParts"></div></fieldset>
+      <p id="dlgError" class="error"></p>
+      <div class="row">
+        <button type="button" id="dlgCancel" class="ghost">Cancelar</button>
+        <button type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
