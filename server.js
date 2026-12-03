@@ -4,170 +4,359 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
 
-const { MONGODB_URI, JWT_SECRET, PORT = 3000 } = process.env;
+// ---------- configuración (viene del archivo .env) ----------
+const MONGODB_URI = process.env.MONGODB_URI;
+const JWT_SECRET = process.env.JWT_SECRET;
+const PUERTO = process.env.PORT || 3000;
+const NOMBRE_BD = process.env.DB_NAME || 'kanban';
+
 if (!MONGODB_URI || !JWT_SECRET) {
   console.error('Faltan MONGODB_URI o JWT_SECRET en el .env');
   process.exit(1);
 }
 
-const COLUMNS = ['idea', 'todo', 'doing', 'done', 'refactor'];
+const COLUMNAS = ['idea', 'hacer', 'en_curso', 'hecho', 'refactorizar'];
+const COLORES = ['#ffffff', '#fecaca', '#fed7aa', '#fef08a', '#bbf7d0', '#bfdbfe', '#e9d5ff'];
+
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-let users, cards;
+let usuarios;
+let tarjetas;
 
-// ---------- helpers ----------
-const str = (v, max) => String(v ?? '').trim().slice(0, max);
-const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
-  console.error(e);
-  res.status(500).json({ error: 'Error del servidor' });
-});
-const oid = (id) => (ObjectId.isValid(id) ? new ObjectId(id) : null);
-const sign = (u) => jwt.sign({ id: u._id.toString() }, JWT_SECRET, { expiresIn: '7d' });
-const publicUser = (u) => ({ id: u._id.toString(), username: u.username, role: u.role });
+// ---------- funciones auxiliares ----------
 
-async function auth(req, res, next) {
+// Limpia un texto: lo convierte a string, quita espacios y lo corta al máximo
+function limpiarTexto(valor, maximo) {
+  if (valor === undefined || valor === null) {
+    return '';
+  }
+  return String(valor).trim().slice(0, maximo);
+}
+
+// Limpia la lista de objetivos que llega del cliente
+function limpiarObjetivos(lista) {
+  const resultado = [];
+  if (!Array.isArray(lista)) {
+    return resultado;
+  }
+  for (let i = 0; i < lista.length && i < 30; i++) {
+    const texto = limpiarTexto(lista[i].texto, 200);
+    if (texto !== '') {
+      resultado.push({ texto: texto, hecho: lista[i].hecho === true });
+    }
+  }
+  return resultado;
+}
+
+// Crea el token de sesión del usuario
+function crearToken(usuario) {
+  return jwt.sign({ id: usuario._id.toString() }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+// Datos del usuario que se pueden enviar al navegador (sin la contraseña)
+function usuarioPublico(usuario) {
+  return { _id: usuario._id.toString(), nombre: usuario.nombre, rol: usuario.rol };
+}
+
+// ---------- permisos ----------
+function esAdmin(usuario) {
+  return usuario.rol === 'admin';
+}
+
+function esPropietario(tarjeta, usuario) {
+  return tarjeta.propietarioId === usuario._id.toString();
+}
+
+function puedeModificar(tarjeta, usuario) {
+  return esAdmin(usuario) || esPropietario(tarjeta, usuario);
+}
+
+function puedeTachar(tarjeta, usuario) {
+  return puedeModificar(tarjeta, usuario) || tarjeta.participantes.includes(usuario.nombre);
+}
+
+// ---------- middleware: comprueba que el usuario ha iniciado sesión ----------
+async function comprobarSesion(req, res, next) {
   try {
-    const token = (req.headers.authorization || '').replace('Bearer ', '');
-    const { id } = jwt.verify(token, JWT_SECRET);
-    const user = await users.findOne({ _id: new ObjectId(id) });
-    if (!user) throw new Error('no user');
-    req.user = user;
+    const cabecera = req.headers.authorization || '';
+    const token = cabecera.replace('Bearer ', '');
+    const datos = jwt.verify(token, JWT_SECRET);
+    const usuario = await usuarios.findOne({ _id: new ObjectId(datos.id) });
+    if (!usuario) {
+      return res.status(401).json({ error: 'No autorizado' });
+    }
+    req.usuario = usuario;
     next();
-  } catch {
+  } catch (error) {
     res.status(401).json({ error: 'No autorizado' });
   }
 }
 
-const isAdmin = (u) => u.role === 'admin';
-const isOwner = (c, u) => c.ownerId === u._id.toString();
-const canEdit = (c, u) => isAdmin(u) || isOwner(c, u);
-const isMember = (c, u) => canEdit(c, u) || c.participants.includes(u.username);
+// ---------- rutas de usuarios ----------
+app.post('/api/registro', async (req, res) => {
+  try {
+    const nombre = limpiarTexto(req.body.nombre, 30).toLowerCase();
+    const contrasena = String(req.body.contrasena || '');
 
-// ---------- auth ----------
-app.post('/api/register', wrap(async (req, res) => {
-  const username = str(req.body.username, 30).toLowerCase();
-  const password = String(req.body.password || '');
-  if (!/^[a-z0-9_.-]{3,30}$/.test(username)) return res.status(400).json({ error: 'Usuario: 3-30 caracteres (letras, números, _ . -)' });
-  if (password.length < 6) return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
-  if (await users.findOne({ username })) return res.status(409).json({ error: 'Ese usuario ya existe' });
-  // el primer usuario registrado es el administrador
-  const role = (await users.countDocuments()) === 0 ? 'admin' : 'user';
-  const r = await users.insertOne({ username, passwordHash: await bcrypt.hash(password, 10), role });
-  const user = { _id: r.insertedId, username, role };
-  res.json({ token: sign(user), user: publicUser(user) });
-}));
+    if (!/^[a-z0-9_.-]{3,30}$/.test(nombre)) {
+      return res.status(400).json({ error: 'Usuario: de 3 a 30 caracteres (letras, números, _ . -)' });
+    }
+    if (contrasena.length < 6) {
+      return res.status(400).json({ error: 'La contraseña debe tener al menos 6 caracteres' });
+    }
 
-app.post('/api/login', wrap(async (req, res) => {
-  const username = str(req.body.username, 30).toLowerCase();
-  const user = await users.findOne({ username });
-  if (!user || !(await bcrypt.compare(String(req.body.password || ''), user.passwordHash)))
-    return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-  res.json({ token: sign(user), user: publicUser(user) });
-}));
+    const existe = await usuarios.findOne({ nombre: nombre });
+    if (existe) {
+      return res.status(409).json({ error: 'Ese usuario ya existe' });
+    }
 
-app.get('/api/me', auth, (req, res) => res.json(publicUser(req.user)));
-app.get('/api/users', auth, wrap(async (req, res) => {
-  const list = await users.find({}, { projection: { username: 1, role: 1 } }).sort({ username: 1 }).toArray();
-  res.json(list.map(publicUser));
-}));
+    // el primer usuario que se registra es el administrador
+    const totalUsuarios = await usuarios.countDocuments();
+    let rol = 'usuario';
+    if (totalUsuarios === 0) {
+      rol = 'admin';
+    }
 
-// ---------- tarjetas ----------
-const out = (c) => ({ ...c, id: c._id.toString(), _id: undefined });
+    const contrasenaCifrada = await bcrypt.hash(contrasena, 10);
+    const resultado = await usuarios.insertOne({
+      nombre: nombre,
+      contrasenaCifrada: contrasenaCifrada,
+      rol: rol,
+    });
 
-function cleanObjectives(list) {
-  if (!Array.isArray(list)) return [];
-  return list.slice(0, 30).map((o) => ({ text: str(o.text, 200), done: !!o.done })).filter((o) => o.text);
+    const usuario = { _id: resultado.insertedId, nombre: nombre, rol: rol };
+    res.json({ token: crearToken(usuario), usuario: usuarioPublico(usuario) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+app.post('/api/login', async (req, res) => {
+  try {
+    const nombre = limpiarTexto(req.body.nombre, 30).toLowerCase();
+    const contrasena = String(req.body.contrasena || '');
+
+    const usuario = await usuarios.findOne({ nombre: nombre });
+    if (!usuario) {
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+    }
+
+    const correcta = await bcrypt.compare(contrasena, usuario.contrasenaCifrada);
+    if (!correcta) {
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+    }
+
+    res.json({ token: crearToken(usuario), usuario: usuarioPublico(usuario) });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+app.get('/api/yo', comprobarSesion, (req, res) => {
+  res.json(usuarioPublico(req.usuario));
+});
+
+app.get('/api/usuarios', comprobarSesion, async (req, res) => {
+  try {
+    const lista = await usuarios.find().sort({ nombre: 1 }).toArray();
+    const resultado = [];
+    for (let i = 0; i < lista.length; i++) {
+      resultado.push(usuarioPublico(lista[i]));
+    }
+    res.json(resultado);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// ---------- rutas de tarjetas ----------
+
+// Ver todas las tarjetas
+app.get('/api/tarjetas', comprobarSesion, async (req, res) => {
+  try {
+    const lista = await tarjetas.find().sort({ fechaCreacion: 1 }).toArray();
+    res.json(lista);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// Crear una tarjeta (siempre empieza en la columna "idea")
+app.post('/api/tarjetas', comprobarSesion, async (req, res) => {
+  try {
+    const titulo = limpiarTexto(req.body.titulo, 120);
+    if (titulo === '') {
+      return res.status(400).json({ error: 'La tarjeta necesita un título' });
+    }
+
+    let color = req.body.color;
+    if (!COLORES.includes(color)) {
+      color = '#ffffff';
+    }
+
+    const tarjeta = {
+      titulo: titulo,
+      descripcion: limpiarTexto(req.body.descripcion, 2000),
+      columna: 'idea',
+      color: color,
+      propietarioId: req.usuario._id.toString(),
+      propietarioNombre: req.usuario.nombre,
+      participantes: [],
+      objetivos: limpiarObjetivos(req.body.objetivos),
+      fechaCreacion: new Date(),
+    };
+
+    const resultado = await tarjetas.insertOne(tarjeta);
+    tarjeta._id = resultado.insertedId;
+    res.json(tarjeta);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// Modificar una tarjeta (solo el propietario o el admin)
+app.put('/api/tarjetas/:id', comprobarSesion, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Tarjeta no encontrada' });
+    }
+    const id = new ObjectId(req.params.id);
+    const tarjeta = await tarjetas.findOne({ _id: id });
+    if (!tarjeta) {
+      return res.status(404).json({ error: 'Tarjeta no encontrada' });
+    }
+    if (!puedeModificar(tarjeta, req.usuario)) {
+      return res.status(403).json({ error: 'Solo el propietario o el admin pueden modificar la tarjeta' });
+    }
+
+    const cambios = {};
+    const datos = req.body;
+
+    if (datos.titulo !== undefined) {
+      cambios.titulo = limpiarTexto(datos.titulo, 120);
+      if (cambios.titulo === '') {
+        return res.status(400).json({ error: 'El título no puede estar vacío' });
+      }
+    }
+    if (datos.descripcion !== undefined) {
+      cambios.descripcion = limpiarTexto(datos.descripcion, 2000);
+    }
+    if (datos.columna !== undefined) {
+      if (!COLUMNAS.includes(datos.columna)) {
+        return res.status(400).json({ error: 'Columna no válida' });
+      }
+      cambios.columna = datos.columna;
+    }
+    if (datos.color !== undefined) {
+      if (!COLORES.includes(datos.color)) {
+        return res.status(400).json({ error: 'Color no válido' });
+      }
+      cambios.color = datos.color;
+    }
+    if (datos.objetivos !== undefined) {
+      cambios.objetivos = limpiarObjetivos(datos.objetivos);
+    }
+    if (Array.isArray(datos.participantes)) {
+      // solo se guardan nombres de usuarios que existen y que no son el propietario
+      const nombres = [];
+      for (let i = 0; i < datos.participantes.length; i++) {
+        nombres.push(limpiarTexto(datos.participantes[i], 30).toLowerCase());
+      }
+      const encontrados = await usuarios.find({ nombre: { $in: nombres } }).toArray();
+      cambios.participantes = [];
+      for (let i = 0; i < encontrados.length; i++) {
+        if (encontrados[i].nombre !== tarjeta.propietarioNombre) {
+          cambios.participantes.push(encontrados[i].nombre);
+        }
+      }
+    }
+
+    await tarjetas.updateOne({ _id: id }, { $set: cambios });
+    const tarjetaNueva = await tarjetas.findOne({ _id: id });
+    res.json(tarjetaNueva);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// Borrar una tarjeta (solo el propietario o el admin)
+app.delete('/api/tarjetas/:id', comprobarSesion, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Tarjeta no encontrada' });
+    }
+    const id = new ObjectId(req.params.id);
+    const tarjeta = await tarjetas.findOne({ _id: id });
+    if (!tarjeta) {
+      return res.status(404).json({ error: 'Tarjeta no encontrada' });
+    }
+    if (!puedeModificar(tarjeta, req.usuario)) {
+      return res.status(403).json({ error: 'No tienes permiso para borrar esta tarjeta' });
+    }
+
+    await tarjetas.deleteOne({ _id: id });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// Tachar o destachar un objetivo (propietario, participantes y admin)
+app.post('/api/tarjetas/:id/objetivos/:posicion', comprobarSesion, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ error: 'Tarjeta no encontrada' });
+    }
+    const id = new ObjectId(req.params.id);
+    const posicion = Number(req.params.posicion);
+    const tarjeta = await tarjetas.findOne({ _id: id });
+
+    if (!tarjeta || !tarjeta.objetivos[posicion]) {
+      return res.status(404).json({ error: 'Objetivo no encontrado' });
+    }
+    if (!puedeTachar(tarjeta, req.usuario)) {
+      return res.status(403).json({ error: 'Solo los participantes pueden tachar objetivos' });
+    }
+
+    const nuevoValor = !tarjeta.objetivos[posicion].hecho;
+    const campo = 'objetivos.' + posicion + '.hecho';
+    const cambios = {};
+    cambios[campo] = nuevoValor;
+    await tarjetas.updateOne({ _id: id }, { $set: cambios });
+
+    res.json({ ok: true, hecho: nuevoValor });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// ---------- arrancar el servidor ----------
+async function arrancar() {
+  try {
+    const cliente = new MongoClient(MONGODB_URI);
+    await cliente.connect();
+    const bd = cliente.db(NOMBRE_BD);
+    usuarios = bd.collection('usuarios');
+    tarjetas = bd.collection('tarjetas');
+    await usuarios.createIndex({ nombre: 1 }, { unique: true });
+
+    app.listen(PUERTO, () => {
+      console.log('Kanban en http://localhost:' + PUERTO);
+    });
+  } catch (error) {
+    console.error('No se pudo conectar a MongoDB Atlas:', error.message);
+    process.exit(1);
+  }
 }
 
-app.get('/api/cards', auth, wrap(async (req, res) => {
-  res.json((await cards.find().sort({ createdAt: 1 }).toArray()).map(out));
-}));
-
-app.post('/api/cards', auth, wrap(async (req, res) => {
-  const title = str(req.body.title, 120);
-  if (!title) return res.status(400).json({ error: 'La tarjeta necesita un título' });
-  const doc = {
-    title,
-    description: str(req.body.description, 2000),
-    column: 'idea',
-    ownerId: req.user._id.toString(),
-    ownerName: req.user.username,
-    participants: [],
-    objectives: cleanObjectives(req.body.objectives),
-    helpNeeded: false,
-    createdAt: new Date(),
-  };
-  const r = await cards.insertOne(doc);
-  res.json(out({ ...doc, _id: r.insertedId }));
-}));
-
-app.patch('/api/cards/:id', auth, wrap(async (req, res) => {
-  const _id = oid(req.params.id);
-  const card = _id && (await cards.findOne({ _id }));
-  if (!card) return res.status(404).json({ error: 'Tarjeta no encontrada' });
-  if (!canEdit(card, req.user)) return res.status(403).json({ error: 'Solo el propietario o el admin pueden modificar la tarjeta' });
-
-  const b = req.body, set = {};
-  if (b.title !== undefined) { set.title = str(b.title, 120); if (!set.title) return res.status(400).json({ error: 'Título vacío' }); }
-  if (b.description !== undefined) set.description = str(b.description, 2000);
-  if (b.column !== undefined) {
-    if (!COLUMNS.includes(b.column)) return res.status(400).json({ error: 'Columna no válida' });
-    set.column = b.column;
-  }
-  if (b.helpNeeded !== undefined) set.helpNeeded = !!b.helpNeeded;
-  if (b.objectives !== undefined) set.objectives = cleanObjectives(b.objectives);
-  if (b.participants !== undefined && Array.isArray(b.participants)) {
-    const names = b.participants.map((p) => str(p, 30).toLowerCase());
-    const found = await users.find({ username: { $in: names } }).toArray();
-    set.participants = found.map((u) => u.username).filter((n) => n !== card.ownerName);
-  }
-  await cards.updateOne({ _id }, { $set: set });
-  res.json(out({ ...card, ...set }));
-}));
-
-app.delete('/api/cards/:id', auth, wrap(async (req, res) => {
-  const _id = oid(req.params.id);
-  const card = _id && (await cards.findOne({ _id }));
-  if (!card) return res.status(404).json({ error: 'Tarjeta no encontrada' });
-  if (!canEdit(card, req.user)) return res.status(403).json({ error: 'No tienes permiso' });
-  await cards.deleteOne({ _id });
-  res.json({ ok: true });
-}));
-
-// cualquier miembro (propietario, participante, admin) puede tachar objetivos
-app.post('/api/cards/:id/objectives/:i/toggle', auth, wrap(async (req, res) => {
-  const _id = oid(req.params.id);
-  const card = _id && (await cards.findOne({ _id }));
-  const i = Number(req.params.i);
-  if (!card || !card.objectives[i]) return res.status(404).json({ error: 'No encontrado' });
-  if (!isMember(card, req.user)) return res.status(403).json({ error: 'Solo los participantes pueden tachar objetivos' });
-  const done = !card.objectives[i].done;
-  await cards.updateOne({ _id }, { $set: { [`objectives.${i}.done`]: done } });
-  res.json({ ok: true, done });
-}));
-
-// ofrecer ayuda: te unes como participante a una tarjeta que pidió ayuda
-app.post('/api/cards/:id/join', auth, wrap(async (req, res) => {
-  const _id = oid(req.params.id);
-  const card = _id && (await cards.findOne({ _id }));
-  if (!card) return res.status(404).json({ error: 'Tarjeta no encontrada' });
-  if (!card.helpNeeded) return res.status(400).json({ error: 'Esta tarjeta no ha pedido ayuda' });
-  await cards.updateOne({ _id }, { $addToSet: { participants: req.user.username } });
-  res.json({ ok: true });
-}));
-
-// ---------- arranque ----------
-(async () => {
-  const client = new MongoClient(MONGODB_URI);
-  await client.connect();
-  const db = client.db(process.env.DB_NAME || 'kanban');
-  users = db.collection('users');
-  cards = db.collection('cards');
-  await users.createIndex({ username: 1 }, { unique: true });
-  app.listen(PORT, () => console.log(`Kanban en http://localhost:${PORT}`));
-})().catch((e) => {
-  console.error('No se pudo conectar a MongoDB Atlas:', e.message);
-  process.exit(1);
-});
+arrancar();
