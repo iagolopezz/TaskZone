@@ -99,7 +99,6 @@ label {
 .caja-login {
   background: var(--fondo);
   padding: clamp(20px, 5vw, 36px);
-  border-top: 4px solid var(--acento);
   border-radius: 18px;
   width: min(400px, 100%);
   display: grid;
@@ -155,7 +154,7 @@ header div {
 
 header .logo {
   display: block;
-  height: 34px;
+  height: 48px;
 }
 
 header .secundario {
