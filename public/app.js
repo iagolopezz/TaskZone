@@ -1,9 +1,9 @@
 // ---------- datos fijos ----------
 const COLUMNAS = [
-  { clave: 'idea', nombre: 'Idea' },
-  { clave: 'hacer', nombre: 'Hacer' },
-  { clave: 'en_curso', nombre: 'En curso' },
-  { clave: 'hecho', nombre: 'Hecho' },
+  { clave: 'idea', nombre: 'IDEA' },
+  { clave: 'hacer', nombre: 'HACER' },
+  { clave: 'en_curso', nombre: 'EN CURSO' },
+  { clave: 'hecho', nombre: 'HECHO' },
 ];
 
 const COLORES = [

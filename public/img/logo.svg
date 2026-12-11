@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 65" role="img" aria-labelledby="title">
   <title id="title">TaskZone</title>
-  <rect x="5" y="9" width="46" height="46" rx="10" fill="#ffad16"/>
-  <g fill="#0d2542">
+  <rect x="5" y="9" width="46" height="46" rx="10" fill="#f59e0b"/>
+  <g fill="#0b2545">
     <rect x="14" y="19" width="6" height="26" rx="2"/>
     <rect x="25" y="19" width="6" height="18" rx="2"/>
     <rect x="36" y="19" width="6" height="12" rx="2"/>
   </g>
-  <text x="63" y="44" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Task<tspan fill="#ffad16">Zone</tspan></text>
+  <text x="63" y="44" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Task<tspan fill="#f59e0b">Zone</tspan></text>
 </svg>

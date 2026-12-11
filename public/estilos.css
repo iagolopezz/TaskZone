@@ -1,13 +1,14 @@
 /* ---------- colores generales ---------- */
 :root {
   --fondo: #ffffff;
-  --panel: #eef2f7;
+  --panel: #edf3ff;
   --texto: #0f172a;
   --gris: #475569;
   --marino: #0b2545;
   --principal: #1d4ed8;
   --acento: #f59e0b;
   --peligro: #dc2626;
+  --borde: #cbd5e1;
 }
 
 * {
@@ -16,7 +17,7 @@
 
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
+  font-family: system-ui, sans-serif;
   background: var(--fondo);
   color: var(--texto);
 }
@@ -38,6 +39,7 @@ button {
   padding: 7px 12px;
   cursor: pointer;
   font-size: 14px;
+  font-weight: 600;
 }
 
 button:hover {
@@ -62,10 +64,12 @@ button.pequeno {
 input, textarea, select {
   width: 100%;
   padding: 8px;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 6px;
   font-size: 14px;
   font-family: inherit;
+  color: var(--texto);
+  background: var(--fondo);
 }
 
 label {
@@ -85,6 +89,8 @@ label {
 #pantallaLogin {
   display: grid;
   place-items: center;
+  align-content: center;
+  gap: 20px;
   min-height: 100dvh;
   padding: 16px;
   background: var(--marino);
@@ -92,21 +98,28 @@ label {
 
 .caja-login {
   background: var(--fondo);
-  padding: 28px;
-  border-radius: 10px;
-  width: min(320px, 100%);
+  padding: clamp(20px, 5vw, 36px);
+  border-top: 4px solid var(--acento);
+  border-radius: 18px;
+  width: min(400px, 100%);
   display: grid;
-  gap: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  gap: 14px;
+  box-shadow: 0 20px 60px rgb(15 23 42 / 35%);
 }
 
-.caja-login .logo {
-  width: 180px;
+#pantallaLogin .logo {
+  display: block;
+  width: 220px;
   max-width: 100%;
-  justify-self: center;
-  padding: 4px 12px;
-  border-radius: 6px;
-  background: var(--marino);
+}
+
+.caja-login input,
+.caja-login button {
+  min-height: 44px;
+}
+
+.caja-login .error:empty {
+  display: none;
 }
 
 .caja-login a {
@@ -118,6 +131,7 @@ label {
 .caja-login small {
   color: var(--gris);
   text-align: center;
+  padding-top: 14px;
 }
 
 /* ---------- cabecera ---------- */
@@ -125,9 +139,12 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px clamp(16px, 3vw, 32px);
   background: var(--marino);
   color: white;
+  border-bottom: 3px solid var(--acento);
 }
 
 header div {
@@ -143,7 +160,12 @@ header .logo {
 
 header .secundario {
   color: white;
-  border-color: currentColor;
+  border-color: rgb(255 255 255 / 55%);
+}
+
+header :focus-visible,
+.columna-cabecera :focus-visible {
+  outline-color: white;
 }
 
 /* ---------- tablero y columnas ---------- */
@@ -155,22 +177,25 @@ header .secundario {
 
 #tablero {
   display: flex;
-  gap: 12px;
-  padding: 16px;
+  gap: clamp(12px, 2vw, 20px);
+  padding: clamp(12px, 2vw, 20px);
   overflow-x: auto;
 }
 
 .columna {
   background: var(--panel);
-  border-radius: 10px;
-  min-width: 250px;
-  flex: 1;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  min-width: 200px;
+  flex: 1 1 0;
   padding: 10px;
   overflow-y: auto;
 }
 
 .columna.encima {
   outline: 2px dashed var(--principal);
+  outline-offset: -2px;
+  background: #dbeafe;
 }
 
 .columna-cabecera {
@@ -178,8 +203,10 @@ header .secundario {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
-  padding: 8px;
-  border-radius: 6px;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 8px;
   background: var(--marino);
   color: white;
 }
@@ -190,8 +217,7 @@ header .secundario {
 }
 
 .columna-cabecera h2 {
-  font-size: 15px;
-  text-transform: uppercase;
+  font-size: 14px;
 }
 
 .columna-cuerpo {
@@ -202,10 +228,11 @@ header .secundario {
 
 /* ---------- tarjetas ---------- */
 .tarjeta {
-  border-radius: 8px;
-  padding: 10px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  padding: 12px;
+  border: 1px solid rgb(11 37 69 / 14%);
+  box-shadow: 0 2px 6px rgb(11 37 69 / 8%);
+  overflow-wrap: anywhere;
 }
 
 .tarjeta[draggable="true"] {
@@ -252,26 +279,33 @@ header .secundario {
 
 .botones-tarjeta {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
 }
 
 /* ---------- ventana de crear / editar ---------- */
 dialog {
-  border: none;
-  border-radius: 10px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
   width: 460px;
   max-width: 92vw;
-  padding: 20px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  padding: 24px;
+  color: var(--texto);
+  box-shadow: 0 16px 48px rgb(11 37 69 / 25%);
+}
+
+dialog h2 {
+  margin-bottom: 16px;
+  color: var(--marino);
 }
 
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.4);
+  background: rgb(11 37 69 / 55%);
 }
 
 fieldset {
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--borde);
   border-radius: 6px;
   margin-bottom: 10px;
 }
