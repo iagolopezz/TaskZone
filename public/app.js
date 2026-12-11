@@ -480,4 +480,3 @@ async function iniciar() {
 }
 
 iniciar();
-;
