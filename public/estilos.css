@@ -85,17 +85,28 @@ label {
 #pantallaLogin {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--marino);
 }
 
 .caja-login {
-  background: white;
+  background: var(--fondo);
   padding: 28px;
   border-radius: 10px;
-  width: 320px;
+  width: min(320px, 100%);
   display: grid;
   gap: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+.caja-login .logo {
+  width: 180px;
+  max-width: 100%;
+  justify-self: center;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--marino);
 }
 
 .caja-login a {
@@ -123,6 +134,11 @@ header div {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+header .logo {
+  display: block;
+  height: 34px;
 }
 
 header .secundario {
