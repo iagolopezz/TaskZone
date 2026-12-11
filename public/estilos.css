@@ -1,10 +1,12 @@
 /* ---------- colores generales ---------- */
 :root {
-  --fondo: #f3f4f6;
-  --panel: #e5e7eb;
-  --texto: #1f2937;
-  --gris: #6b7280;
-  --principal: #4f46e5;
+  --fondo: #ffffff;
+  --panel: #eef2f7;
+  --texto: #0f172a;
+  --gris: #475569;
+  --marino: #0b2545;
+  --principal: #1d4ed8;
+  --acento: #f59e0b;
   --peligro: #dc2626;
 }
 
@@ -113,14 +115,19 @@ header {
   justify-content: space-between;
   align-items: center;
   padding: 12px 20px;
-  background: white;
-  border-bottom: 1px solid #d1d5db;
+  background: var(--marino);
+  color: white;
 }
 
 header div {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+
+header .secundario {
+  color: white;
+  border-color: currentColor;
 }
 
 /* ---------- tablero y columnas ---------- */
@@ -155,6 +162,15 @@ header div {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--marino);
+  color: white;
+}
+
+.columna-cabecera button {
+  background: var(--acento);
+  color: var(--marino);
 }
 
 .columna-cabecera h2 {
@@ -193,7 +209,7 @@ header div {
 
 .info {
   font-size: 12px;
-  color: #4b5563;
+  color: var(--gris);
 }
 
 .lista-objetivos {
