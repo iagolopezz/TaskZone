@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const path = require('path');
 
-// ---------- configuración (viene del archivo .env) ----------
+//  configuracion (viene del archivo .env) 
 const MONGODB_URI = process.env.MONGODB_URI;
 const JWT_SECRET = process.env.JWT_SECRET;
 const PUERTO = process.env.PORT || 3000;
@@ -25,9 +25,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 let usuarios;
 let tarjetas;
 
-// ---------- funciones auxiliares ----------
+//  funciones auxiliares 
 
-// Limpia un texto: lo convierte a string, quita espacios y lo corta al máximo
+// Limpia un texto: lo convierte a string, quita espacios y lo corta al maximo
 function limpiarTexto(valor, maximo) {
   if (valor === undefined || valor === null) {
     return '';
@@ -50,7 +50,7 @@ function limpiarObjetivos(lista) {
   return resultado;
 }
 
-// Crea el token de sesión del usuario
+// Crea el token de sesion del usuario
 function crearToken(usuario) {
   return jwt.sign({ id: usuario._id.toString() }, JWT_SECRET, { expiresIn: '7d' });
 }
@@ -60,7 +60,7 @@ function usuarioPublico(usuario) {
   return { _id: usuario._id.toString(), nombre: usuario.nombre, rol: usuario.rol };
 }
 
-// ---------- permisos ----------
+//  permisos 
 function esAdmin(usuario) {
   return usuario.rol === 'admin';
 }
@@ -77,7 +77,7 @@ function puedeTachar(tarjeta, usuario) {
   return puedeModificar(tarjeta, usuario) || tarjeta.participantes.includes(usuario.nombre);
 }
 
-// ---------- middleware: comprueba que el usuario ha iniciado sesión ----------
+//  middleware: comprueba que el usuario ha iniciado sesion 
 async function comprobarSesion(req, res, next) {
   try {
     const cabecera = req.headers.authorization || '';
@@ -94,7 +94,7 @@ async function comprobarSesion(req, res, next) {
   }
 }
 
-// ---------- rutas de usuarios ----------
+//  rutas de usuarios 
 app.post('/api/registro', async (req, res) => {
   try {
     const nombre = limpiarTexto(req.body.nombre, 30).toLowerCase();
@@ -174,7 +174,7 @@ app.get('/api/usuarios', comprobarSesion, async (req, res) => {
   }
 });
 
-// ---------- rutas de tarjetas ----------
+//  rutas de tarjetas 
 
 // Ver todas las tarjetas
 app.get('/api/tarjetas', comprobarSesion, async (req, res) => {
@@ -250,13 +250,13 @@ app.put('/api/tarjetas/:id', comprobarSesion, async (req, res) => {
     }
     if (datos.columna !== undefined) {
       if (!COLUMNAS.includes(datos.columna)) {
-        return res.status(400).json({ error: 'Columna no válida' });
+        return res.status(400).json({ error: 'Columna no valida' });
       }
       cambios.columna = datos.columna;
     }
     if (datos.color !== undefined) {
       if (!COLORES.includes(datos.color)) {
-        return res.status(400).json({ error: 'Color no válido' });
+        return res.status(400).json({ error: 'Color no valido' });
       }
       cambios.color = datos.color;
     }
@@ -340,7 +340,7 @@ app.post('/api/tarjetas/:id/objetivos/:posicion', comprobarSesion, async (req, r
   }
 });
 
-// ---------- arrancar el servidor ----------
+//  arrancar el servidor 
 async function arrancar() {
   try {
     const cliente = new MongoClient(MONGODB_URI);

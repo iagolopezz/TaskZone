@@ -1,4 +1,4 @@
-/* ---------- colores generales ---------- */
+/*  colores generales  */
 :root {
   --fondo: #ffffff;
   --panel: #edf3ff;
@@ -30,7 +30,7 @@ h1, h2 {
   display: none !important;
 }
 
-/* ---------- botones y campos ---------- */
+/*  botones y campos  */
 button {
   background: var(--principal);
   color: white;
@@ -85,7 +85,7 @@ label {
   font-size: 14px;
 }
 
-/* ---------- login ---------- */
+/*  login  */
 #pantallaLogin {
   display: grid;
   place-items: center;
@@ -133,7 +133,7 @@ label {
   padding-top: 14px;
 }
 
-/* ---------- cabecera ---------- */
+/*  cabecera  */
 header {
   display: flex;
   justify-content: space-between;
@@ -167,7 +167,7 @@ header :focus-visible,
   outline-color: white;
 }
 
-/* ---------- tablero y columnas ---------- */
+/*  tablero y columnas  */
 #pantallaTablero {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -225,7 +225,7 @@ header :focus-visible,
   min-height: 40px;
 }
 
-/* ---------- tarjetas ---------- */
+/*  tarjetas  */
 .tarjeta {
   border-radius: 10px;
   padding: 12px;
@@ -283,7 +283,7 @@ header :focus-visible,
   margin-top: 8px;
 }
 
-/* ---------- ventana de crear / editar ---------- */
+/*  ventana de crear / editar  */
 dialog {
   border: 1px solid var(--borde);
   border-radius: 16px;

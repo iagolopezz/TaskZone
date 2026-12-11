@@ -1,4 +1,4 @@
-// ---------- datos fijos ----------
+//  datos fijos 
 const COLUMNAS = [
   { clave: 'idea', nombre: 'IDEA' },
   { clave: 'hacer', nombre: 'HACER' },
@@ -16,7 +16,7 @@ const COLORES = [
   { valor: '#e9d5ff', nombre: 'Morado' },
 ];
 
-// ---------- variables globales ----------
+//  variables globales 
 let token = localStorage.getItem('token');
 let usuario = null;
 let tarjetas = [];
@@ -24,7 +24,7 @@ let usuarios = [];
 let tarjetaEditando = null;
 let modoRegistro = false;
 
-// ---------- elementos de la página ----------
+//  elementos de la pagina 
 const pantallaLogin = document.getElementById('pantallaLogin');
 const pantallaTablero = document.getElementById('pantallaTablero');
 const formularioLogin = document.getElementById('formularioLogin');
@@ -49,7 +49,7 @@ const listaParticipantes = document.getElementById('listaParticipantes');
 const errorVentana = document.getElementById('errorVentana');
 const botonCancelar = document.getElementById('botonCancelar');
 
-// ---------- comunicación con el servidor ----------
+//  comunicación con el servidor 
 async function llamarApi(url, metodo, cuerpo) {
   const opciones = {
     method: metodo || 'GET',
@@ -80,7 +80,7 @@ async function llamarApi(url, metodo, cuerpo) {
   return datos;
 }
 
-// ---------- sesión ----------
+//  sesión 
 function mostrarPantalla() {
   if (usuario) {
     pantallaLogin.classList.add('oculto');
@@ -140,7 +140,7 @@ formularioLogin.onsubmit = async function (evento) {
 
 botonSalir.onclick = cerrarSesion;
 
-// ---------- permisos (el servidor los vuelve a comprobar) ----------
+//  permisos (el servidor los vuelve a comprobar) 
 function puedeModificar(tarjeta) {
   return usuario.rol === 'admin' || tarjeta.propietarioId === usuario._id;
 }
@@ -149,7 +149,7 @@ function puedeTachar(tarjeta) {
   return puedeModificar(tarjeta) || tarjeta.participantes.includes(usuario.nombre);
 }
 
-// ---------- cargar y dibujar el tablero ----------
+//  cargar y dibujar el tablero 
 async function cargarDatos() {
   try {
     tarjetas = await llamarApi('/api/tarjetas');
@@ -176,7 +176,7 @@ function dibujarTablero() {
     titulo.textContent = columna.nombre;
     cabecera.appendChild(titulo);
 
-    // solo la columna "idea" tiene botón para crear tarjetas
+    // solo la columna idea tiene botón para crear tarjetas
     if (columna.clave === 'idea') {
       const botonNueva = document.createElement('button');
       botonNueva.className = 'pequeno';
@@ -317,7 +317,7 @@ function crearObjetivo(tarjeta, posicion) {
   return li;
 }
 
-// ---------- acciones sobre las tarjetas ----------
+//  acciones sobre las tarjetas 
 async function moverTarjeta(idTarjeta, nuevaColumna) {
   let tarjeta = null;
   for (let i = 0; i < tarjetas.length; i++) {
@@ -353,7 +353,7 @@ async function borrarTarjeta(tarjeta) {
   cargarDatos();
 }
 
-// ---------- ventana de crear / editar ----------
+//  ventana de crear / editar 
 function abrirVentana(tarjeta) {
   tarjetaEditando = tarjeta;
   errorVentana.textContent = '';
@@ -382,7 +382,7 @@ function abrirVentana(tarjeta) {
     }
     campoObjetivos.value = textoObjetivos.trim();
 
-    // casillas con los demás usuarios para elegir participantes
+    // casillas con los demas usuarios para elegir participantes
     cajaParticipantes.classList.remove('oculto');
     for (let i = 0; i < usuarios.length; i++) {
       if (usuarios[i].nombre === tarjeta.propietarioNombre) {
@@ -465,7 +465,7 @@ formularioTarjeta.onsubmit = async function (evento) {
   }
 };
 
-// ---------- al abrir la página ----------
+//  al abrir la pagina 
 async function iniciar() {
   if (token) {
     try {
