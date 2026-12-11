@@ -124,13 +124,17 @@ header div {
 }
 
 /* ---------- tablero y columnas ---------- */
+#pantallaTablero {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
 #tablero {
   display: flex;
   gap: 12px;
   padding: 16px;
   overflow-x: auto;
-  align-items: flex-start;
-  min-height: calc(100vh - 60px);
 }
 
 .columna {
@@ -139,6 +143,7 @@ header div {
   min-width: 250px;
   flex: 1;
   padding: 10px;
+  overflow-y: auto;
 }
 
 .columna.encima {

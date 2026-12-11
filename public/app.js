@@ -4,7 +4,6 @@ const COLUMNAS = [
   { clave: 'hacer', nombre: 'Hacer' },
   { clave: 'en_curso', nombre: 'En curso' },
   { clave: 'hecho', nombre: 'Hecho' },
-  { clave: 'refactorizar', nombre: '¿Refactorización?' },
 ];
 
 const COLORES = [

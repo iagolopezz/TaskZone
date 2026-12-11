@@ -15,7 +15,7 @@ if (!MONGODB_URI || !JWT_SECRET) {
   process.exit(1);
 }
 
-const COLUMNAS = ['idea', 'hacer', 'en_curso', 'hecho', 'refactorizar'];
+const COLUMNAS = ['idea', 'hacer', 'en_curso', 'hecho'];
 const COLORES = ['#ffffff', '#fecaca', '#fed7aa', '#fef08a', '#bbf7d0', '#bfdbfe', '#e9d5ff'];
 
 const app = express();
@@ -349,6 +349,7 @@ async function arrancar() {
     usuarios = bd.collection('usuarios');
     tarjetas = bd.collection('tarjetas');
     await usuarios.createIndex({ nombre: 1 }, { unique: true });
+    await tarjetas.updateMany({ columna: 'refactorizar' }, { $set: { columna: 'hacer' } });
 
     app.listen(PUERTO, () => {
       console.log('Kanban en http://localhost:' + PUERTO);
